@@ -364,19 +364,7 @@ private struct KnobRow: View {
         case .pair:
             HStack(spacing: 6) {
                 ForEach(0..<2, id: \.self) { slot in
-                    TextField("", value: Binding(
-                        get: {
-                            surface.pair(knob.name)?[safe: slot]
-                                ?? knob.presetPair?[safe: slot]
-                                ?? knob.min
-                        },
-                        set: { value in
-                            var pair = surface.pair(knob.name) ?? knob.presetPair ?? [knob.min, knob.min]
-                            while pair.count < 2 { pair.append(knob.min) }
-                            pair[slot] = Swift.min(Swift.max(value, knob.min), knob.max)
-                            edit { surface in surface.set(knob.name, pair: pair) }
-                        }
-                    ), format: .number)
+                    TextField("", value: pairBinding(slot), format: .number)
                     .textFieldStyle(.roundedBorder)
                     .font(.appCallout.monospacedDigit())
                     .frame(width: 58)
@@ -394,6 +382,22 @@ private struct KnobRow: View {
             .font(.appCallout.monospaced())
             .frame(width: 90)
         }
+    }
+
+    private func pairBinding(_ slot: Int) -> Binding<Double> {
+        Binding(
+            get: {
+                surface.pair(knob.name)?[safe: slot]
+                    ?? knob.presetPair?[safe: slot]
+                    ?? knob.min
+            },
+            set: { value in
+                var pair = surface.pair(knob.name) ?? knob.presetPair ?? [knob.min, knob.min]
+                while pair.count < 2 { pair.append(knob.min) }
+                pair[slot] = Swift.min(Swift.max(value, knob.min), knob.max)
+                edit { surface in surface.set(knob.name, pair: pair) }
+            }
+        )
     }
 
     private var symbol: String {
