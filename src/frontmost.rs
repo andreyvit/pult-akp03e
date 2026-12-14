@@ -25,10 +25,15 @@ fn run(args: &[&str]) -> Option<String> {
     Some(String::from_utf8_lossy(&output.stdout).into_owned())
 }
 
-/// Pulls the ID out of `    bundleID="com.apple.Safari"`.
+/// lsappinfo uses either bundleID or "CFBundleIdentifier" on macOS.
 fn parse_bundle_id(output: &str) -> Option<String> {
-    let line = output.lines().find(|l| l.trim_start().starts_with("bundleID"))?;
-    let value = line.split('=').nth(1)?.trim().trim_matches('"');
+    let value = output.lines().find_map(|line| {
+        let (key, value) = line.split_once('=')?;
+        match key.trim().trim_matches('"') {
+            "bundleID" | "CFBundleIdentifier" => Some(value.trim().trim_matches('"')),
+            _ => None,
+        }
+    })?;
     if value.is_empty() || value == "[ NULL ]" {
         return None;
     }
@@ -44,6 +49,12 @@ mod tests {
         let output = "[ NULL ]  ASN:0x0-0x5b64b5f: (in front) \n    \
                       bundleID=\"com.google.Chrome\"\n    bundle path=[ NULL ] \n";
         assert_eq!(parse_bundle_id(output).as_deref(), Some("com.google.Chrome"));
+    }
+
+    #[test]
+    fn reads_quoted_cf_bundle_identifier() {
+        let output = r#""CFBundleIdentifier"="com.apple.Safari""#;
+        assert_eq!(parse_bundle_id(output).as_deref(), Some("com.apple.Safari"));
     }
 
     #[test]
